@@ -1,144 +1,135 @@
-# Distributed Rate Limiter Service
+# Distributed Rate Limiter
 
-A production-ready, distributed API rate limiting service built by a developer for large-scale applications and technical interviews.
+A production-ready distributed API rate limiting service for large-scale applications and technical interviews.
 
-**Author:** [Your Name/Handle] - This entire project was created end-to-end by the developer.
+**Author:** A V VARMA  Developer - Built entirely from scratch
 
-## Problem Statement
+## Live Demo
 
-Modern APIs face abuse from bots, scrapers, and malicious clients. Rate limiting protects services by ensuring fair usage while maintaining availability. At scale, rate limits must be consistent across multiple application instances—this is a classic distributed systems challenge.
+**Deployed at:** https://distributed-rate-limiter.up.railway.app
 
-## Architecture
+### Quick Test
+
+```bash
+curl https://distributed-rate-limiter.up.railway.app/api/v1/health
+```
+
+## Architecture Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        CLIENT                                    │
-└───────────────────────┬─────────────────────────────────────────┘
-                        │
-                        ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                    NGINX (Entry Point)                           │
-│  - Global rate limiting (basic defense)                        │
-│  - Path-based routing                                          │
-│  - SSL termination                                             │
-└────────┬─────────────────────────────────┬─────────────────────┘
-         │                                 │
-         ▼                                 ▼
-┌─────────────────┐             ┌───────────────────────┐
-│   API Gateway   │             │  Rate Limiter API     │
-│   (FastAPI)     │────────────│   (FastAPI Core)      │
-│                 │             │                       │
-└────────┬────────┘             └───────────┬───────────┘
-         │                                  │
-         │                                  ▼
-         │                   ┌─────────────────────────────────┐
-         │                   │         REDIS CLUSTER           │
-         │                   │  (Distributed Rate Limit State) │
-         │                   │  - Lua scripts for atomicity    │
-         │                   │  - Sliding window storage       │
-         │                   │  - Token bucket state             │
-         │                   └───────────┬─────────────────────┘
-         │                                  │
-         │                                  ▼
-         │                   ┌─────────────────────────────────┐
-         │                   │      POSTGRESQL (Config)        │
-         │                   │  - API keys & metadata          │
-         │                   │  - Subscription tiers           │
-         │                   │  - Rate limit policies          │
-         │                   └─────────────────────────────────┘
+┌─────────────────┐
+│   API Gateway   │
+│   (Nginx)       │
+└────────┬──────────┘
          │
          ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                 APPLICATION SERVICES                             │
-│  - Business API services                                        │
-│  - Each instance connects to shared Redis                       │
-│  - Consistent rate limit enforcement                            │
-└─────────────────────────────────────────────────────────────────┘
-
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                   MONITORING STACK                               │
-│  Prometheus ←→ Node Exporter ←→ Rate Limiter Metrics           │
-│  Grafana Dashboard for visualization                          │
-└─────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────┐
+│   Rate Limiter API              │
+│   (FastAPI)                     │
+│                                 │
+│   ┌─────────────────────────┐   │
+│   │  Rate Limiting Core     │   │
+│   │  - Sliding Window Log │   │
+│   │  - Sliding Window Ctr │   │
+│   │  - Token Bucket       │   │
+│   │  - Fixed Window       │   │
+│   └─────────────────────────┘   │
+└─────────────────────────────────┘
 ```
+
+## Rate Limiting Algorithms
+
+| Algorithm | Accuracy | Performance | Use Case |
+|-----------|----------|-------------|----------|
+| **Sliding Window Log** | Highest | Lower | Precise limits required |
+| **Sliding Window Counter** | High | Medium | Balanced approach |
+| **Token Bucket** | Medium | High | Smooth burst handling |
+| **Fixed Window** | Lowest | Highest | Simple rate limiting |
 
 ## Technology Stack
 
-| Layer | Technology | Reason |
-|-------|-----------|--------|
-| API | FastAPI | Async, type-safe, auto docs |
-| Rate Limit Store | Redis | High-performance, atomic Lua scripts |
-| Configuration DB | PostgreSQL | Relational, ACID for config data |
-| Gateway | Nginx | Production-grade reverse proxy |
-| Metrics | Prometheus + Grafana | Industry standard monitoring |
-| Load Testing | Locust | Realistic distributed testing |
-| Containerization | Docker + Docker Compose | Reproducible deployments |
-| Orchestration | GitHub Actions | CI/CD pipeline |
-
-## Core Features
-
-### Rate Limiting Algorithms
-
-1. **Sliding Window Log** - Precise but storage-intensive
-2. **Sliding Window Counter** - Balanced accuracy & performance
-3. **Token Bucket** - Smooth burst handling
-4. **Fixed Window** - Most performant for simple use cases
-
-### Distributed Rate Limiting
-
-- Redis-backed shared state across instances
-- Atomic operations via Lua scripts
-- Automatic failover and reconnection
-- Graceful degradation modes (fail-open/fail-closed)
-
-### Policy Management
-
-- Per-IP, per-user, per-API-key limits
-- Subscription tier support (Free/Pro/Enterprise)
-- Endpoint-specific limits
-- Configurable time windows
-
-## Testing & Quality
-
-- **Unit Tests**: Each algorithm verified independently
-- **Integration Tests**: Multi-instance coordination
-- **Load Tests**: Up to 10K+ RPS with realistic patterns
-- **Failure Tests**: Redis outage scenarios
-
-## Quick Start
-
-```bash
-# Clone and start
-git clone <repo-url>
-cd distributed-rate-limiter
-docker compose up --build
-
-# API runs at http://localhost:8000
-# Metrics at http://localhost:9090
-# Grafana at http://localhost:3000
-```
+| Layer | Technology |
+|-------|-----------|
+| API | FastAPI (Python 3.11+) |
+| Store | In-memory (NO_REDIS=1 mode) |
+| Gateway | Nginx |
+| Monitoring | Prometheus metrics |
 
 ## API Endpoints
 
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| POST | /api/v1/keys | Create API key |
-| GET | /api/v1/keys | List API keys |
-| DELETE | /api/v1/keys/{id} | Delete API key |
-| POST | /api/v1/limits/check | Check rate limit |
-| GET | /api/v1/health | Health check |
-| GET | /api/v1/metrics | Prometheus metrics |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/health` | Health check |
+| POST | `/api/v1/limits/check` | Check rate limit |
+| GET | `/api/v1/metrics` | Prometheus metrics |
+| POST | `/api/v1/keys` | Create API key (dev only) |
 
-## Design for Interviews
+## Health Check
+
+```bash
+curl https://distributed-rate-limiter.up.railway.app/api/v1/health
+```
+
+Response:
+```json
+{
+  "status": "healthy",
+  "version": "1.0.0",
+  "algorithm": "sliding_window_log"
+}
+```
+
+## Usage Examples
+
+### Check Rate Limit
+
+```bash
+curl -X POST https://distributed-rate-limiter.up.railway.app/api/v1/limits/check \
+  -H "Content-Type: application/json" \
+  -d '{"key": "user123", "max_requests": 5, "window_seconds": 60}'
+```
+
+### Health Check
+
+```bash
+curl https://distributed-rate-limiter.up.railway.app/api/v1/health
+```
+
+### Prometheus Metrics
+
+```bash
+curl https://distributed-rate-limiter.up.railway.app/api/v1/metrics
+```
+
+## Development
+
+```bash
+# Clone and install dependencies
+git clone <repo-url>
+cd distributed-rate-limiter
+pip install -r requirements.txt
+
+# Run locally
+uvicorn app.main:app --reload --port 8000
+```
+
+## Running Tests
+
+```bash
+pytest tests/ -v
+```
+
+## Design Interview Insights
 
 This project demonstrates:
 - Distributed systems fundamentals
 - CAP theorem trade-offs
-- Concurrency control
-- Fault tolerance patterns
-- Monitoring and observability
-- Production-ready practices
+- Concurrency control with in-memory state
+- Graceful degradation patterns
+- Production-grade monitoring
 
-See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for deep dive.
+See `docs/ARCHITECTURE.md` for deep dive on design decisions.
+
+## License
+
+MIT - Built for learning and production use.
