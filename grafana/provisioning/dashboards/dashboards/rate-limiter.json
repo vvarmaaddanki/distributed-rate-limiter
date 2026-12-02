@@ -1,0 +1,96 @@
+{
+  "uid": "rate-limiter-overview",
+  "title": "Rate Limiter Overview",
+  "tags": ["rate-limiter", "api"],
+  "timezone": "browser",
+  "schemaVersion": 36,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "uid": "redis-status",
+      "type": "stat",
+      "title": "Redis Connection Status",
+      "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4},
+      "targets": [
+        {
+          "expr": "rate_limiter_redis_connected",
+          "format": "time_series",
+          "instant": true
+        }
+      ],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {"color": "green", "value": 1},
+          {"color": "red", "value": 0}
+        ]
+      }
+    },
+    {
+      "uid": "requests-total",
+      "type": "stat",
+      "title": "Total Requests",
+      "gridPos": {"x": 4, "y": 0, "w": 4, "h": 4},
+      "targets": [
+        {
+          "expr": "sum(rate(rate_limiter_requests_total[5m]))",
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "uid": "requests-allowed",
+      "type": "stat",
+      "title": "Allowed Requests",
+      "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4},
+      "targets": [
+        {
+          "expr": "sum(rate(rate_limiter_requests_total{allowed=\"true\"}[5m]))",
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "uid": "requests-blocked",
+      "type": "stat",
+      "title": "Blocked Requests",
+      "gridPos": {"x": 12, "y": 0, "w": 4, "h": 4},
+      "targets": [
+        {
+          "expr": "sum(rate(rate_limiter_requests_total{allowed=\"false\"}[5m]))",
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "uid": "request-rate-chart",
+      "type": "time_series",
+      "title": "Request Rate (per minute)",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum(rate(rate_limiter_requests_total[1m])) by (algorithm)",
+          "legendFormat": "{{algorithm}}",
+          "type": "time_series"
+        }
+      ]
+    },
+    {
+      "uid": "allowed-rate-chart",
+      "type": "time_series",
+      "title": "Allowed vs Blocked Requests",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum(rate(rate_limiter_requests_total{allowed=\"true\"}[1m]))",
+          "legendFormat": "Allowed"
+        },
+        {
+          "expr": "sum(rate(rate_limiter_requests_total{allowed=\"false\"}[1m]))",
+          "legendFormat": "Blocked"
+        }
+      ]
+    }
+  ]
+}
