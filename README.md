@@ -152,4 +152,3 @@ MIT — Built for learning and production use.
 
 ---
 
-**Built with ❤️ by [A V VARMA](https://github.com/vvarmaaddanki) | [LinkedIn](https://linkedin.com/in/vvarmaaddanki) | [Email](mailto:varmakbm9@gmail.com)**
